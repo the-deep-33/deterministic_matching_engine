@@ -100,7 +100,6 @@ TEST(SlotMapRelease, ReleasedSlotKeepsNothingFromItsOrder)
     order.setSide(Side::Sell);
     order.price = Price{6468347};
     order.remaining_qty = Quantity{7};
-    order.filled_qty = Quantity{3};
     order.participant_id = 42;
     order.order_prev = 1;
     order.order_next = 2;
@@ -111,7 +110,6 @@ TEST(SlotMapRelease, ReleasedSlotKeepsNothingFromItsOrder)
     EXPECT_EQ(freed.getSide(), Side::Buy);
     EXPECT_EQ(freed.price, Price{0});
     EXPECT_EQ(freed.remaining_qty, Quantity{0});
-    EXPECT_EQ(freed.filled_qty, Quantity{0});
     EXPECT_EQ(freed.participant_id, 0);
     EXPECT_EQ(freed.order_prev, kNoSlot);
     EXPECT_EQ(freed.order_next, kNoSlot);

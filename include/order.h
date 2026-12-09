@@ -17,7 +17,6 @@ private:
 public:
     Price price {};
     Quantity remaining_qty {};
-    Quantity filled_qty {};
     std::int32_t participant_id {}; //ID of the exchange participant who put out the order
     // The next two members have the slot numbers of the previous and the next order, so that we can link them together like a list
     std::uint32_t order_prev {kNoSlot};

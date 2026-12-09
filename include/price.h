@@ -16,7 +16,6 @@ public:
     Price() = default;
     auto operator<=> (const Price&) const = default;
     Rep getPrice() const { return m_price; }
-
 };
 
 static_assert(std::is_trivially_copyable_v<Price>, "Price must be trivially copyable!");
