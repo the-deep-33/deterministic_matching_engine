@@ -12,10 +12,10 @@ public:
 private:
     Rep m_price {};
 public:
-    explicit Price(Rep price) : m_price {price} {}
-    Price() = default;
+    explicit constexpr Price(Rep price) : m_price {price} {}
+    constexpr Price() = default;
     auto operator<=> (const Price&) const = default;
-    Rep getPrice() const { return m_price; }
+    constexpr Rep getPrice() const { return m_price; }
 };
 
 static_assert(std::is_trivially_copyable_v<Price>, "Price must be trivially copyable!");
