@@ -7,22 +7,19 @@
 #include <memory>
 #include "price.h"
 #include "bitmap.h"
+#include "side_prices.h"
 
 template <typename Level>
 class PriceLevels
 {
 private:
-    Bitmap<5> bitmap;
-    std::unique_ptr<Level []> levels;
+    Bitmap<5> m_bitmap;
+    std::unique_ptr<Level []> m_levels;
+    SidePrices m_side_prices;
     Price m_min_price {};
     Price m_max_price {};
     static constexpr Price m_bid_sentinel {0};
     static constexpr Price m_ask_sentinel {std::numeric_limits<Price::Rep>::max()};
-    Price m_best_bid {m_bid_sentinel};
-    Price m_best_ask {m_ask_sentinel};
-
-    friend struct BuyTraits;
-    friend struct SellTraits;
 
     static std::uint64_t levelCount(Price min_price, Price max_price)
     {
@@ -35,9 +32,9 @@ private:
     }
     Price searchBestBid() const
     {
-        std::uint64_t prev_idx  = priceToIndex(m_best_bid);
-        std::uint64_t new_idx   = bitmap.searchDown(prev_idx);
-        if(new_idx == bitmap.kNotFound)
+        std::uint64_t prev_idx  = priceToIndex(m_side_prices[Side::Buy]);
+        std::uint64_t new_idx   = m_bitmap.searchDown(prev_idx);
+        if(new_idx == m_bitmap.kNotFound)
         {
             return m_bid_sentinel;
         }
@@ -45,9 +42,9 @@ private:
     }
     Price searchBestAsk() const
     {
-        std::uint64_t prev_idx  = priceToIndex(m_best_ask);
-        std::uint64_t new_idx   = bitmap.searchUp(prev_idx);
-        if(new_idx == bitmap.kNotFound)
+        std::uint64_t prev_idx  = priceToIndex(m_side_prices[Side::Sell]);
+        std::uint64_t new_idx   = m_bitmap.searchUp(prev_idx);
+        if(new_idx == m_bitmap.kNotFound)
         {
             return m_ask_sentinel;
         }
@@ -61,14 +58,30 @@ private:
     {
         return static_cast<std::uint64_t>(price.getPrice() - m_min_price.getPrice());
     }
-public:
+    template <typename T>
+    Price searchNextBest() const
+    {
+        if constexpr(T::kSide == Side::Buy)
+        {
+            return searchBestBid();
+        }
+        else return searchBestAsk();
+    }
 
+public:
     explicit PriceLevels(Price min_price = Price{1}, Price max_price = Price{100'000'000})
-        : bitmap {levelCount(min_price, max_price)}
-        , levels {std::make_unique<Level[]>(levelCount(min_price, max_price))}
+        : m_bitmap {levelCount(min_price, max_price)}
+        , m_levels {std::make_unique<Level[]>(levelCount(min_price, max_price))}
+        , m_side_prices {m_bid_sentinel, m_ask_sentinel}
         , m_min_price {min_price}
         , m_max_price {max_price}
     { }
+
+    template <typename T>
+    Price best() const
+    {
+        return m_side_prices[T::kSide];
+    }
 };
 
 #endif
