@@ -26,6 +26,7 @@ public:
     bool getInUse() const { return m_in_use == 1; }
     Side getSide() const { return m_side == 0 ? Side::Buy : Side::Sell; }
     void setSide(Side side) { m_side = (side == Side::Sell); }
+    
 };
 
 static_assert(std::is_trivially_copyable_v<Order>, "Order must be trivially copyable!");
