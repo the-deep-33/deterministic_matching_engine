@@ -25,6 +25,7 @@ add_executable(
     tests/order_test.cpp 
     tests/quantity_test.cpp 
     tests/slot_map_test.cpp
+    tests/bitmap_test.cpp
 )
 add_executable(reference reference/reference_engine.cpp)
 add_test(
