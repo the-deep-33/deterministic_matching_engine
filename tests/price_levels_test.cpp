@@ -177,6 +177,32 @@ TEST_F(PriceLevelsDeathTest, PriceAboveMax)
     EXPECT_DEATH(levels.remove<SellTraits>(Price {kMax + 1}, s), "Invalid price");
 }
 
+TEST_F(PriceLevelsDeathTest, BidAtOrAboveBestAsk)
+{
+    ask(5'010);
+    EXPECT_DEATH(bid(5'020), "would cross");
+    EXPECT_DEATH(bid(5'010), "would cross");
+}
+
+TEST_F(PriceLevelsDeathTest, AskAtOrBelowBestBid)
+{
+    bid(5'010);
+    EXPECT_DEATH(ask(5'000), "would cross");
+    EXPECT_DEATH(ask(5'010), "would cross");
+}
+
+TEST_F(PriceLevelsDeathTest, RemoveBidAsAsk)
+{
+    Slot b = bid(5'000);
+    EXPECT_DEATH(removeAsk(5'000, b), "wrong side");
+}
+
+TEST_F(PriceLevelsDeathTest, RemoveAskAsBid)
+{
+    Slot a = ask(5'010);
+    EXPECT_DEATH(removeBid(5'010, a), "wrong side");
+}
+
 TEST_F(PriceLevelsTest, AppendOpensLevelAndSetsBest)
 {
     Slot b = bid(5'000);

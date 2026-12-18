@@ -123,6 +123,13 @@ public:
     template <typename T>
     void append(Price price, Slot slot)
     {
+        // An order must never rest across the spread; matching should have consumed the other side first
+        if(T::atLeastAsGood(price, m_side_prices[T::Opposite::kSide])) [[unlikely]]
+        {
+            std::cerr   << "Appending at " << price.getPrice() << " would cross the book, opposite best is "
+                        << m_side_prices[T::Opposite::kSide].getPrice() << "\n";
+            std::abort();
+        }
         std::uint64_t idx = priceToIndex(price);
         Level& level = m_levels[idx];
         bool was_empty = m_queue.append(level, slot);
@@ -138,6 +145,12 @@ public:
     template <typename T>
     void remove(Price price, Slot slot)
     {
+        if(T::atLeastAsGood(price, m_side_prices[T::Opposite::kSide])) [[unlikely]]
+        {
+            std::cerr   << "Removing at " << price.getPrice() << " with the wrong side, opposite best is "
+                        << m_side_prices[T::Opposite::kSide].getPrice() << "\n";
+            std::abort();
+        }
         std::uint64_t idx = priceToIndex(price);
         Level& level = m_levels[idx];
         bool was_last = m_queue.remove(level, slot);

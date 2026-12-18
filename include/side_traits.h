@@ -4,8 +4,12 @@
 #include "price.h"
 #include "types.h"
 
+struct SellTraits;
+
 struct BuyTraits
 {
+    using Opposite = SellTraits;
+
     static constexpr Side kSide {Side::Buy};
 
     static bool atLeastAsGood(const Price incoming_price, const Price comp_price)
@@ -16,6 +20,8 @@ struct BuyTraits
 
 struct SellTraits
 {
+    using Opposite = BuyTraits;
+
     static constexpr Side kSide {Side::Sell};
 
     static bool atLeastAsGood(const Price incoming_price, const Price comp_price)
