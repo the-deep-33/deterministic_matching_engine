@@ -97,6 +97,8 @@ void runAgainstReference(std::uint64_t levels, double setProbability, int steps,
 
         for (std::uint64_t from : {idx, pickIndex()})
         {
+            ASSERT_EQ(bitmap.test(from), ref.contains(from))
+                << "step " << step << ", test at " << from;
             ASSERT_EQ(bitmap.searchUp(from), referenceUp<Layers>(ref, from))
                 << "step " << step << ", searchUp from " << from;
             ASSERT_EQ(bitmap.searchDown(from), referenceDown<Layers>(ref, from))
@@ -173,6 +175,12 @@ TEST(BitmapDeathTest, ClearPastTheEnd)
 {
     Bitmap<2> bitmap {100};
     EXPECT_DEATH(bitmap.clear(100), "Index higher");
+}
+
+TEST(BitmapDeathTest, TestPastTheEnd)
+{
+    Bitmap<2> bitmap {100};
+    EXPECT_DEATH(bitmap.test(100), "Index higher");
 }
 
 TEST(BitmapEdges, IndexZero)

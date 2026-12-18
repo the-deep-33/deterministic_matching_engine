@@ -19,8 +19,8 @@ public:
     Quantity remaining_qty {};
     std::int32_t participant_id {}; //ID of the exchange participant who put out the order
     // The next two members have the slot numbers of the previous and the next order, so that we can link them together like a list
-    std::uint32_t order_prev {kNoSlot};
-    std::uint32_t order_next {kNoSlot};
+    Slot order_prev {kNoSlot};
+    Slot order_next {kNoSlot};
 
     std::uint64_t getGeneration() const { return m_generation; }
     bool getInUse() const { return m_in_use == 1; }

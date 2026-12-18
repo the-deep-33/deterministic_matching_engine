@@ -11,18 +11,17 @@ class LinkedQueue
 {
 private:
     SlotMap<slotmap_bits>& m_slotmap;
-
 public:
     struct Level
     {
-        std::uint32_t head {kNoSlot};
-        std::uint32_t tail {kNoSlot};
+        Slot head {kNoSlot};
+        Slot tail {kNoSlot};
     };
 
     explicit LinkedQueue(SlotMap<slotmap_bits>& slotmap): m_slotmap {slotmap}
     {
     }
-    bool append(Level& level, std::uint32_t slot)
+    bool append(Level& level, Slot slot)
     {
         Order& order = m_slotmap.get(slot);
         if(!order.getInUse()) [[unlikely]]
@@ -47,7 +46,7 @@ public:
         }
         return is_empty;
     }
-    std::uint32_t front(const Level& level) const
+    Slot front(const Level& level) const
     {
         if(level.head == kNoSlot) [[unlikely]]
         {
@@ -56,7 +55,7 @@ public:
         }
         return level.head;
     }
-    bool remove(Level& level, std::uint32_t slot)
+    bool remove(Level& level, Slot slot)
     {
         Order& order = m_slotmap.get(slot);
         if(!order.getInUse()) [[unlikely]]

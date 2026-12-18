@@ -43,6 +43,10 @@ public:
         }
         m_bits = std::make_unique<std::uint64_t []>(total);
     }
+    
+    Bitmap(Bitmap&& bitmap)         = delete;
+    void operator=(Bitmap&& bitmap) = delete;
+
     std::uint64_t searchUp(std::uint64_t idx) const
     {
         if(idx >= m_levels) [[unlikely]]
@@ -111,7 +115,13 @@ public:
         }
         for(std::uint32_t layer = 0; layer < Layers; ++layer)
         {
-            m_bits[m_layer_start[layer] + idx / 64] |= (1ULL << (idx % 64));
+            std::uint64_t& word = m_bits[m_layer_start[layer] + idx / 64];
+            bool was_one = (word != 0);
+            word |= (1ULL << (idx % 64));
+            if(was_one)
+            {
+                break;
+            }
             idx /= 64;
         }
     }
@@ -132,6 +142,19 @@ public:
             }
             idx /= 64;
         }
+    }
+
+    // Just picking out a single bit at an index for tests
+    bool test(std::uint64_t idx) const
+    {
+        if(idx >= m_levels) [[unlikely]]
+        {
+            BitmapError("Index higher than the number of levels");
+        }
+        std::uint64_t word  = m_bits[m_layer_start[0] + idx / 64];
+        std::uint64_t mask  = (1ULL << (idx % 64));
+
+        return (word & mask) != 0;
     }
 };
 #endif

@@ -16,7 +16,7 @@ class SlotMap
 private:
     static constexpr std::uint32_t kSlotCount   = std::uint32_t{1} << SlotBits;
     std::unique_ptr<Order []> m_orders          = std::make_unique_for_overwrite<Order []>(kSlotCount);
-    std::unique_ptr<std::uint32_t []> m_stack   = std::make_unique_for_overwrite<std::uint32_t []>(kSlotCount);
+    std::unique_ptr<Slot []> m_stack   = std::make_unique_for_overwrite<Slot []>(kSlotCount);
     std::uint32_t m_counter {kSlotCount};
     [[noreturn]] void slotMapFailure(std::string_view msg) const
     {
@@ -26,7 +26,7 @@ private:
 public:
     SlotMap()
     {
-        for (std::uint32_t i {0}; i < kSlotCount; ++i)
+        for(std::uint32_t i {0}; i < kSlotCount; ++i)
         {
             m_stack[i] = kSlotCount - i - 1;
         }
@@ -34,19 +34,19 @@ public:
 
     bool full() const { return m_counter == 0; }
 
-    std::uint32_t allocate()
+    Slot allocate()
     {
         if(full()) [[unlikely]]
         {
             slotMapFailure("Allocating on a full map");
         }
         --m_counter;
-        std::uint32_t slot = m_stack[m_counter];
+        Slot slot = m_stack[m_counter];
         m_orders[slot].m_in_use = 1;
         return slot;
     }
 
-    void release(std::uint32_t slot)
+    void release(Slot slot)
     {
         if(slot >= kSlotCount) [[unlikely]]
         {
@@ -65,7 +65,7 @@ public:
     }
 
 
-    Order& get(std::uint32_t slot)
+    Order& get(Slot slot)
     {
         if(slot >= kSlotCount) [[unlikely]]
         {
@@ -73,7 +73,7 @@ public:
         }
         return m_orders[slot];
     }
-    const Order& get(std::uint32_t slot) const
+    const Order& get(Slot slot) const
     {
         if(slot >= kSlotCount) [[unlikely]]
         {

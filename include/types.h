@@ -5,6 +5,7 @@
 #include <limits>
 
 enum class Side: std::uint8_t {Buy, Sell};
+using Slot = std::uint32_t;
 inline constexpr std::uint32_t kNoSlot          = std::numeric_limits<std::uint32_t>::max(); 
 inline constexpr std::uint32_t kSlotBits        = 22;
 inline constexpr std::uint32_t kGenerationBits  = 64 - kSlotBits;
