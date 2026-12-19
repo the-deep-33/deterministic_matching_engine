@@ -14,9 +14,9 @@ class SlotMap
 {
     static_assert(SlotBits + kGenerationBits <= 64, "slot bits plus generation bits must fit in a 64-bit id");
 private:
-    static constexpr std::uint32_t kSlotCount   = std::uint32_t{1} << SlotBits;
-    std::unique_ptr<Order []> m_orders          = std::make_unique_for_overwrite<Order []>(kSlotCount);
-    std::unique_ptr<Slot []> m_stack   = std::make_unique_for_overwrite<Slot []>(kSlotCount);
+    static constexpr std::uint32_t kSlotCount   = (std::uint32_t{1} << SlotBits) - 1;
+    std::unique_ptr<Order []> m_orders          = std::make_unique_for_overwrite<Order []>(kSlotCount + 1);
+    std::unique_ptr<Slot []> m_stack            = std::make_unique_for_overwrite<Slot []>(kSlotCount);
     std::uint32_t m_counter {kSlotCount};
     [[noreturn]] void slotMapFailure(std::string_view msg) const
     {
@@ -28,7 +28,7 @@ public:
     {
         for(std::uint32_t i {0}; i < kSlotCount; ++i)
         {
-            m_stack[i] = kSlotCount - i - 1;
+            m_stack[i] = kSlotCount - i;
         }
     }
 
@@ -48,7 +48,11 @@ public:
 
     void release(Slot slot)
     {
-        if(slot >= kSlotCount) [[unlikely]]
+        if(slot == 0) [[unlikely]]
+        {
+            slotMapFailure("Invalid slot, zero is a reserved sentinel value for kNoSlot");
+        }
+        if(slot > kSlotCount) [[unlikely]]
         {
             slotMapFailure("Invalid slot, slot >= max slot number");
         }
@@ -67,7 +71,11 @@ public:
 
     Order& get(Slot slot)
     {
-        if(slot >= kSlotCount) [[unlikely]]
+        if(slot == 0) [[unlikely]]
+        {
+            slotMapFailure("Invalid slot, zero is a reserved sentinel value for kNoSlot");
+        }
+        if(slot > kSlotCount) [[unlikely]]
         {
             slotMapFailure("Invalid slot, slot >= max slot number");
         }
@@ -75,7 +83,11 @@ public:
     }
     const Order& get(Slot slot) const
     {
-        if(slot >= kSlotCount) [[unlikely]]
+        if(slot == 0) [[unlikely]]
+        {
+            slotMapFailure("Invalid slot, zero is a reserved sentinel value for kNoSlot");
+        }
+        if(slot > kSlotCount) [[unlikely]]
         {
             slotMapFailure("Invalid slot, slot >= max slot number");
         }

@@ -8,7 +8,6 @@
 TEST(SlotMapAllocate, FreshMapHandsOutSlotsInOrder)
 {
     SlotMap<2> map;
-    EXPECT_EQ(map.allocate(), 0u);
     EXPECT_EQ(map.allocate(), 1u);
     EXPECT_EQ(map.allocate(), 2u);
     EXPECT_FALSE(map.full());
@@ -23,19 +22,19 @@ TEST(SlotMapAllocate, LastInFirstOutCheck)
     map.allocate();
     map.allocate();
 
-    map.release(1);
-    map.release(0);
     map.release(2);
+    map.release(1);
+    map.release(3);
 
-    EXPECT_EQ(map.allocate(), 2u);
-    EXPECT_EQ(map.allocate(), 0u);
+    EXPECT_EQ(map.allocate(), 3u);
     EXPECT_EQ(map.allocate(), 1u);
+    EXPECT_EQ(map.allocate(), 2u);
 }
 
 TEST(SlotMapAllocate, ReleaseMakesFullMapUsableAgain)
 {
     SlotMap<2> map;
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 3; ++i)
         map.allocate();
     ASSERT_TRUE(map.full());
 
@@ -48,7 +47,7 @@ TEST(SlotMapAllocate, ReleaseMakesFullMapUsableAgain)
 TEST(SlotMapDeathTest, AllocateWhenFull)
 {
     SlotMap<2> map;
-    for (int i = 0; i < 4; ++i)
+    for (int i = 0; i < 3; ++i)
         map.allocate();
     EXPECT_DEATH(map.allocate(), "full");
 }
@@ -73,16 +72,45 @@ TEST(SlotMapDeathTest, ReleaseOutOfRange)
     EXPECT_DEATH(map.release(4), "Invalid slot");
 }
 
+TEST(SlotMapDeathTest, ReleaseReservedSlot)
+{
+    SlotMap<2> map;
+    EXPECT_DEATH(map.release(kNoSlot), "reserved");
+}
+
 TEST(SlotMapDeathTest, GetOutOfRange)
 {
     SlotMap<2> map;
-    EXPECT_DEATH(map.get(4), "Invalid slot");
+    const SlotMap<2>& const_map = map;
+    EXPECT_DEATH(map.get(4), "max slot number");
+    EXPECT_DEATH(const_map.get(4), "max slot number");
+}
+
+TEST(SlotMapDeathTest, GetReservedSlot)
+{
+    SlotMap<2> map;
+    const SlotMap<2>& const_map = map;
+    EXPECT_DEATH(map.get(kNoSlot), "reserved");
+    EXPECT_DEATH(const_map.get(kNoSlot), "reserved");
+}
+
+TEST(SlotMapGet, LastSlotIsUsable)
+{
+    SlotMap<2> map;
+    const SlotMap<2>& const_map = map;
+    map.allocate();
+    map.allocate();
+    ASSERT_EQ(map.allocate(), 3u);
+    EXPECT_TRUE(map.get(3).getInUse());
+    EXPECT_TRUE(const_map.get(3).getInUse());
+    map.release(3);
+    EXPECT_EQ(map.allocate(), 3u);
 }
 
 TEST(SlotMapRelease, InUseFollowsAllocateAndRelease)
 {
     SlotMap<2> map;
-    EXPECT_FALSE(map.get(0).getInUse());
+    EXPECT_FALSE(map.get(1).getInUse());
 
     std::uint32_t slot = map.allocate();
     EXPECT_TRUE(map.get(slot).getInUse());
@@ -147,9 +175,9 @@ TEST(SlotMapRelease, OtherSlotsAreLeftAlone)
 
 TEST(SlotMapRandom, NeverHandsOutATakenSlot)
 {
-    constexpr std::size_t kSlots = 16;
+    constexpr std::size_t kSlots = 15;
     SlotMap<4> map;
-    std::vector<bool> taken(kSlots, false);
+    std::vector<bool> taken(kSlots + 1, false);
     std::vector<std::uint32_t> live;
 
     std::mt19937 rng {12345};
@@ -161,7 +189,8 @@ TEST(SlotMapRandom, NeverHandsOutATakenSlot)
         if (do_allocate)
         {
             std::uint32_t slot = map.allocate();
-            ASSERT_LT(slot, kSlots);
+            ASSERT_NE(slot, kNoSlot);
+            ASSERT_LE(slot, kSlots);
             ASSERT_FALSE(taken[slot]) << "slot " << slot << " handed out twice, step " << step;
             taken[slot] = true;
             live.push_back(slot);
