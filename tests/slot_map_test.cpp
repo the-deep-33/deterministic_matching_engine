@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <random>
 #include <vector>
 #include "slot_map.h"
@@ -171,6 +172,119 @@ TEST(SlotMapRelease, OtherSlotsAreLeftAlone)
     EXPECT_TRUE(map.get(kept).getInUse());
     EXPECT_EQ(map.get(kept).getGeneration(), 0u);
     EXPECT_EQ(map.get(kept).remaining_qty, Quantity{5});
+}
+
+namespace
+{
+// Allocates slots 1 to 3, then frees and retakes slot 3 until it reaches the given generation
+void fillAndAgeSlot3(SlotMap<2>& map, int generation)
+{
+    map.allocate();
+    map.allocate();
+    ASSERT_EQ(map.allocate(), 3u);
+    for (int i = 0; i < generation; ++i)
+    {
+        map.release(3);
+        ASSERT_EQ(map.allocate(), 3u);
+    }
+}
+
+constexpr std::uint64_t kMaxId = std::numeric_limits<std::uint64_t>::max();
+}
+
+TEST(SlotMapPackId, GenerationAboveSlot)
+{
+    SlotMap<2> map;
+    fillAndAgeSlot3(map, 4);
+    EXPECT_EQ(map.packId(1), 1u);
+    EXPECT_EQ(map.packId(2), 2u);
+    EXPECT_EQ(map.packId(3), 19u);
+}
+
+TEST(SlotMapDeathTest, PackIdOfReleasedSlot)
+{
+    SlotMap<2> map;
+    Slot slot = map.allocate();
+    map.release(slot);
+    EXPECT_DEATH(map.packId(slot), "not in use");
+}
+
+TEST(SlotMapSplitId, SmallMap)
+{
+    SlotMap<2> map;
+    EXPECT_EQ(map.getSlot(19), 3u);
+    EXPECT_EQ(map.getGeneration(19), 4u);
+    EXPECT_EQ(map.getSlot(4), kNoSlot);
+    EXPECT_EQ(map.getGeneration(4), 1u);
+}
+
+TEST(SlotMapSplitId, MaxIdUsesEveryBit)
+{
+    SlotMap<kSlotBits> map;
+    EXPECT_EQ(map.getSlot(kMaxId), 4'194'303u);
+    EXPECT_EQ(map.getGeneration(kMaxId), 4'398'046'511'103u);
+}
+
+TEST(SlotMapLookup, LiveOrdersGiveTheirSlot)
+{
+    SlotMap<2> map;
+    fillAndAgeSlot3(map, 4);
+    for (Slot slot : {1u, 2u, 3u})
+    {
+        SCOPED_TRACE(slot);
+        LookupResult result = map.lookup(map.packId(slot));
+        EXPECT_EQ(result.state, IdState::Live);
+        EXPECT_EQ(result.slot, slot);
+    }
+}
+
+TEST(SlotMapLookup, ReleasedOrderIsGone)
+{
+    SlotMap<2> map;
+    Slot slot = map.allocate();
+    std::uint64_t id = map.packId(slot);
+    map.release(slot);
+    EXPECT_EQ(map.lookup(id).state, IdState::Gone);
+}
+
+TEST(SlotMapLookup, OldIdStaysGoneAfterTheSlotIsReused)
+{
+    SlotMap<2> map;
+    Slot slot = map.allocate();
+    std::uint64_t old_id = map.packId(slot);
+    map.release(slot);
+    ASSERT_EQ(map.allocate(), slot);
+    std::uint64_t new_id = map.packId(slot);
+
+    EXPECT_NE(old_id, new_id);
+    EXPECT_EQ(map.lookup(old_id).state, IdState::Gone);
+    EXPECT_EQ(map.lookup(new_id).state, IdState::Live);
+    EXPECT_EQ(map.lookup(new_id).slot, slot);
+}
+
+TEST(SlotMapLookup, NextIdOfAFreeSlotIsNotIssuedYet)
+{
+    SlotMap<2> map;
+    EXPECT_EQ(map.lookup(1).state, IdState::NeverIssued);
+
+    Slot slot = map.allocate();
+    map.release(slot);
+    EXPECT_EQ(map.lookup(5).state, IdState::NeverIssued);
+}
+
+TEST(SlotMapLookup, GenerationAheadOfTheSlot)
+{
+    SlotMap<2> map;
+    map.allocate();
+    EXPECT_EQ(map.lookup(5).state, IdState::NeverIssued);
+    EXPECT_EQ(map.lookup(kMaxId).state, IdState::NeverIssued);
+}
+
+TEST(SlotMapLookup, SlotZeroWithAnyGeneration)
+{
+    SlotMap<2> map;
+    EXPECT_EQ(map.lookup(kNoSlot).state, IdState::NeverIssued);
+    EXPECT_EQ(map.lookup(4).state, IdState::NeverIssued);
 }
 
 TEST(SlotMapRandom, NeverHandsOutATakenSlot)
