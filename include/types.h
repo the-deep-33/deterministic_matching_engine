@@ -14,6 +14,18 @@ inline constexpr std::uint32_t kMaxPriceDollars = 1'000'000;
 inline constexpr std::uint32_t kMaxPriceTicks   = kMaxPriceDollars * kTicksPerDollar;
 inline constexpr std::uint32_t kMinPriceTicks   = 1;
 
+// These are used for the sinks
+enum class BadRequest
+{
+    TOO_LATE,
+    BAD_QTY,
+    BAD_PRICE,
+    BAD_PARTICIPANT,
+    NOT_YOURS,
+    TOO_MANY_ORDERS,
+};
+enum class CancelType { User, STP, };
+
 static_assert(kSlotBits >= 2, "the order header needs the generation, in_use and side to fit in 64 bits");
 
 #endif
