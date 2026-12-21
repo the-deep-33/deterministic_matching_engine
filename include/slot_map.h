@@ -64,7 +64,7 @@ public:
         }
         if(slot > kSlotCount) [[unlikely]]
         {
-            slotMapFailure("Invalid slot, slot >= max slot number");
+            slotMapFailure("Invalid slot, slot > max slot number");
         }
         if(m_orders[slot].m_in_use == 0) [[unlikely]]
         {
@@ -86,7 +86,7 @@ public:
         }
         if(slot > kSlotCount) [[unlikely]]
         {
-            slotMapFailure("Invalid slot, slot >= max slot number");
+            slotMapFailure("Invalid slot, slot > max slot number");
         }
         return m_orders[slot];
     }
@@ -98,7 +98,7 @@ public:
         }
         if(slot > kSlotCount) [[unlikely]]
         {
-            slotMapFailure("Invalid slot, slot >= max slot number");
+            slotMapFailure("Invalid slot, slot > max slot number");
         }
         return m_orders[slot];
     }
@@ -113,11 +113,11 @@ public:
         std::uint64_t generation = order.getGeneration();
         return (generation << SlotBits) + slot;
     }
-    std::uint64_t getGeneration(std::uint64_t id) const
+    static constexpr std::uint64_t getGeneration(std::uint64_t id)
     {
         return id >> SlotBits;
     }
-    Slot getSlot(std::uint64_t id) const
+    static constexpr Slot getSlot(std::uint64_t id)
     {
         std::uint64_t mask = ~((~(0ULL)) << SlotBits);
         return static_cast<Slot>(id & mask);
