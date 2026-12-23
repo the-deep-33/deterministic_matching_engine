@@ -101,7 +101,7 @@ public:
         : m_level_count {levelCount(min_price, max_price)}
         , m_bitmap {m_level_count}
         , m_queue {queue}
-        , m_levels {std::make_unique<Level[]>(m_level_count)}
+        , m_levels {std::make_unique_for_overwrite<Level[]>(m_level_count)}
         , m_side_prices {m_bid_sentinel, m_ask_sentinel}
         , m_min_price {min_price}
         , m_max_price {max_price}

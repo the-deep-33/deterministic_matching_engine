@@ -6,13 +6,15 @@
 
 enum class Side: std::uint8_t {Buy, Sell};
 using Slot = std::uint32_t;
-inline constexpr std::uint32_t kNoSlot          = 0; 
-inline constexpr std::uint32_t kSlotBits        = 22;
-inline constexpr std::uint32_t kGenerationBits  = 64 - kSlotBits;
-inline constexpr std::uint32_t kTicksPerDollar  = 100;
-inline constexpr std::uint32_t kMaxPriceDollars = 1'000'000;
-inline constexpr std::uint32_t kMaxPriceTicks   = kMaxPriceDollars * kTicksPerDollar;
-inline constexpr std::uint32_t kMinPriceTicks   = 1;
+inline constexpr std::uint32_t kNoSlot                  = 0; 
+inline constexpr std::uint32_t kSlotBits                = 22;
+inline constexpr std::uint32_t kGenerationBits          = 64 - kSlotBits;
+inline constexpr std::uint32_t kTicksPerDollar          = 100;
+inline constexpr std::uint32_t kMaxPriceDollars         = 1'000'000;
+inline constexpr std::uint32_t kMaxPriceTicks           = kMaxPriceDollars * kTicksPerDollar;
+inline constexpr std::uint32_t kMinPriceTicks           = 1;
+inline constexpr std::uint32_t kMaxParticipants         = 1 << 20;
+inline constexpr std::uint32_t kMaxOrdersPerParticipant = 1 << 20;
 
 // These are used for the sinks
 enum class BadRequest
