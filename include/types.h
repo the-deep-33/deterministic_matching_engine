@@ -14,7 +14,7 @@ inline constexpr std::uint32_t kMaxPriceDollars         = 1'000'000;
 inline constexpr std::uint32_t kMaxPriceTicks           = kMaxPriceDollars * kTicksPerDollar;
 inline constexpr std::uint32_t kMinPriceTicks           = 1;
 inline constexpr std::uint32_t kMaxParticipants         = 1 << 20;
-inline constexpr std::uint32_t kMaxOrdersPerParticipant = 1 << 20;
+inline constexpr std::uint32_t kMaxOrdersPerParticipant = 200;
 
 // These are used for the sinks
 enum class BadRequest

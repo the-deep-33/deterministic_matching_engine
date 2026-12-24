@@ -1,7 +1,11 @@
 #ifndef ENGINE_H
 #define ENGINE_H
 
+#include <iostream>
+#include <cstdlib>
+#include <cstdint>
 #include <memory>
+#include <limits>
 #include "price_levels.h"
 #include "slot_map.h"
 #include "order.h"
@@ -17,7 +21,70 @@ private:
     Sink& m_sink;
     PriceLevels<Queue> m_price_levels;
     std::int64_t m_next_trade{1};
-    std::unique_ptr<std::uint8_t []> m_participants {std::make_unique<std::uint8_t []>(kMaxParticipants)}; // Number of orders per participant
+    std::unique_ptr<std::uint8_t []> m_participants {std::make_unique<std::uint8_t []>(kMaxParticipants)}; // Number of orders per participant.
+
+    template <typename T>
+    void order_remove(Order& order, Slot order_slot)
+    {
+        if(m_participants[static_cast<std::size_t>(order.participant_id)] == 0)
+        {
+            std::cerr << "Trying to decrement the number of orders for participant " << order.participant_id << " whilst the participant has zero orders\n";
+            std::abort();
+        }
+        --m_participants[static_cast<std::size_t>(order.participant_id)];
+        m_price_levels.template remove<T>(order.price, order_slot);
+        m_slot_map.release(order_slot);
+    }
+
+    template <typename T>
+    void match(Slot slot, const NewOrder& new_order)
+    {
+        Order& order = m_slot_map.get(slot);
+        const std::uint64_t order_id    = m_slot_map.packId(slot);
+        while(order.remaining_qty.getQuantity() > 0 && T::atLeastAsGood(order.price, m_price_levels.template best<typename T::Opposite>()))
+        {
+            const Price best_price {m_price_levels.template best<typename T::Opposite>()};
+            Slot cmp_order_slot = m_price_levels.front(best_price);
+            Order& cmp_order = m_slot_map.get(cmp_order_slot);
+
+            const std::uint64_t cmp_order_id = m_slot_map.packId(cmp_order_slot);
+            if(order.participant_id == cmp_order.participant_id)
+            {
+                m_sink.cancelled(new_order.seq, new_order.timestamp, cmp_order.participant_id, cmp_order_id, 
+                    cmp_order.remaining_qty.getQuantity(), CancelType::STP);
+                m_sink.remove(new_order.seq, new_order.timestamp, cmp_order_id, cmp_order.remaining_qty.getQuantity());
+                order_remove<typename T::Opposite>(cmp_order, cmp_order_slot);
+                continue;
+            }
+            const Quantity trade_qty {(order.remaining_qty > cmp_order.remaining_qty) ? cmp_order.remaining_qty : order.remaining_qty};
+
+            order.remaining_qty     -= trade_qty;
+            cmp_order.remaining_qty -= trade_qty;
+            m_sink.fill(new_order.seq, new_order.timestamp, cmp_order.participant_id, cmp_order_id, m_next_trade, 
+                'M', cmp_order.price.getPrice(), trade_qty.getQuantity(), cmp_order.remaining_qty.getQuantity()
+            );
+            m_sink.fill(new_order.seq, new_order.timestamp, order.participant_id, order_id, m_next_trade, 
+                'T', cmp_order.price.getPrice(), trade_qty.getQuantity(), order.remaining_qty.getQuantity()
+            );
+            m_sink.trade(new_order.seq, new_order.timestamp, m_next_trade, cmp_order_id, 
+                        cmp_order.price.getPrice(), trade_qty.getQuantity(), order.getSide());
+            ++m_next_trade;
+            if(cmp_order.remaining_qty.getQuantity() == 0)
+            {
+                order_remove<typename T::Opposite>(cmp_order, cmp_order_slot);
+            }
+        }
+        if(order.remaining_qty.getQuantity() == 0)
+        {
+            m_slot_map.release(slot);
+        }
+        else {
+            m_price_levels.template append<T>(order.price, slot);
+            m_sink.add(new_order.seq, new_order.timestamp, order_id, order.getSide(), 
+                        order.price.getPrice(), order.remaining_qty.getQuantity());
+            ++m_participants[static_cast<std::size_t>(order.participant_id)];
+        }
+    }
 public:
     explicit Engine(SlotMap<SlotBits>& slot_map, Sink& sink, Price min_price, Price max_price) 
         : m_slot_map {slot_map}
@@ -49,7 +116,25 @@ public:
             m_sink.reject(new_order.seq, new_order.timestamp, new_order.participant, BadRequest::TOO_MANY_ORDERS);
             return;
         }
+        Slot slot = m_slot_map.allocate();
+        std::uint64_t order_id = m_slot_map.packId(slot);
+        m_sink.ack(new_order.seq, new_order.timestamp, new_order.participant, order_id, new_order.side, new_order.price, new_order.quantity);
+        Order& order            = m_slot_map.get(slot);
+        order.remaining_qty     = Quantity {static_cast<Quantity::Rep>(new_order.quantity)};
+        order.price             = Price {static_cast<Price::Rep>(new_order.price)};
+        order.participant_id    = static_cast<std::int32_t>(new_order.participant);
+        order.setSide(new_order.side);
+        
+        if(order.getSide() == Side::Buy)
+        {
+            match<BuyTraits>(slot, new_order);
+        }
+        else {
+            match<SellTraits>(slot, new_order);
+        }
     }
 };
+
+static_assert(kMaxOrdersPerParticipant <= std::numeric_limits<std::uint8_t>::max());
 
 #endif
