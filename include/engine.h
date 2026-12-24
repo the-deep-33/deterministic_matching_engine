@@ -133,6 +133,43 @@ public:
             match<SellTraits>(slot, new_order);
         }
     }
+    void cancelOrder(const CancelOrder& cancel_order)
+    {
+        if(cancel_order.participant_id < 0 || cancel_order.participant_id >= kMaxParticipants)
+        {
+            m_sink.reject(cancel_order.seq, cancel_order.timestamp, cancel_order.participant, BadRequest::BAD_PARTICIPANT);
+            return;
+        }
+        LookupResult res = m_slot_map.lookup(cancel_order.order_id);
+        if(res.state == IdState::Gone)
+        {
+            m_sink.reject(cancel_order.seq, cancel_order.timestamp, cancel_order.participant, BadRequest::TOO_LATE);
+            return;
+        }
+        if(res.state == IdState::NeverIssued)
+        {
+            m_sink.reject(cancel_order.seq, cancel_order.timestamp, cancel_order.participant, BadRequest::NOT_YOURS);
+            return;
+        }
+        Slot order_slot = m_slot_map.getSlot(cancel_order.order_id);
+        Order& order = m_slot_map.get(order_slot);
+        if(order.participant_id != cancel_order.participant)
+        {
+            m_sink.reject(cancel_order.seq, cancel_order.timestamp, cancel_order.participant, BadRequest::NOT_YOURS);
+            return;
+        }
+        m_sink.cancelled(cancel_order.seq, cancel_order.timestamp, order.participant_id, 
+            cancel_order.order_id, order.remaining_qty.getQuantity(), CancelType::User);
+        m_sink.remove(cancel_order.seq, cancel_order.timestamp, 
+            cancel_order.order_id, order.remaining_qty.getQuantity());
+        if(order.getSide() == Side::Buy)
+        {
+            order_remove<BuyTraits>(order, order_slot);
+        }
+        else {
+            order_remove<SellTraits>(order, order_slot);
+        }
+    }
 };
 
 static_assert(kMaxOrdersPerParticipant <= std::numeric_limits<std::uint8_t>::max());

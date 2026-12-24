@@ -14,7 +14,7 @@ struct NewOrder
     Side side {};
 };
 
-struct Cancel
+struct CancelOrder
 {
     std::int64_t seq {};
     std::int64_t timestamp {};
