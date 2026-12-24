@@ -135,7 +135,7 @@ public:
     }
     void cancelOrder(const CancelOrder& cancel_order)
     {
-        if(cancel_order.participant_id < 0 || cancel_order.participant_id >= kMaxParticipants)
+        if(cancel_order.participant < 0 || cancel_order.participant >= kMaxParticipants)
         {
             m_sink.reject(cancel_order.seq, cancel_order.timestamp, cancel_order.participant, BadRequest::BAD_PARTICIPANT);
             return;
