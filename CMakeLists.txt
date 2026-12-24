@@ -30,20 +30,31 @@ add_executable(
     tests/price_levels_test.cpp
 )
 add_executable(reference reference/reference_engine.cpp)
+add_executable(engine src/driver.cpp)
 add_test(
     NAME reference_test
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/run_cases.sh
                  $<TARGET_FILE:reference>
                  ${CMAKE_SOURCE_DIR}/reference/cases
 )
+add_test(
+    NAME engine_test
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/run_cases.sh
+                 $<TARGET_FILE:engine>
+                 ${CMAKE_SOURCE_DIR}/reference/cases
+)
 target_include_directories(tests PRIVATE include)
+target_include_directories(engine PRIVATE include)
 target_link_libraries(tests PRIVATE GTest::gtest_main)
 target_compile_options(tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion
     $<$<CONFIG:Debug>:-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer>)
 target_compile_options(reference PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion
     $<$<CONFIG:Debug>:-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer>)
+target_compile_options(engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion
+    $<$<CONFIG:Debug>:-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer>)
 target_link_options(tests PRIVATE $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
 target_link_options(reference PRIVATE $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+target_link_options(engine PRIVATE $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
 
 include(GoogleTest)
 gtest_discover_tests(tests)
