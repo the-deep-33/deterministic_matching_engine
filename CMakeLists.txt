@@ -31,6 +31,8 @@ add_executable(
 )
 add_executable(reference reference/reference_engine.cpp)
 add_executable(engine src/driver.cpp)
+add_executable(incognito reference/incognito/incognito_engine.cpp)
+add_executable(generator tests/generator.cpp)
 add_test(
     NAME reference_test
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/run_cases.sh
@@ -43,7 +45,17 @@ add_test(
                  $<TARGET_FILE:engine>
                  ${CMAKE_SOURCE_DIR}/reference/cases
 )
+add_test(
+    NAME random_test
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/compare_random.sh
+                 $<TARGET_FILE:generator>
+                 $<TARGET_FILE:engine>
+                 20 20000
+                 $<TARGET_FILE:reference>
+                 $<TARGET_FILE:incognito>
+)
 target_include_directories(tests PRIVATE include)
+target_include_directories(generator PRIVATE include)
 target_include_directories(engine PRIVATE include)
 target_link_libraries(tests PRIVATE GTest::gtest_main)
 target_compile_options(tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion
@@ -52,9 +64,12 @@ target_compile_options(reference PRIVATE -Wall -Wextra -Wpedantic -Wconversion -
     $<$<CONFIG:Debug>:-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer>)
 target_compile_options(engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion
     $<$<CONFIG:Debug>:-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer>)
+target_compile_options(generator PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion
+    $<$<CONFIG:Debug>:-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer>)
 target_link_options(tests PRIVATE $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
 target_link_options(reference PRIVATE $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
 target_link_options(engine PRIVATE $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
+target_link_options(generator PRIVATE $<$<CONFIG:Debug>:-fsanitize=address,undefined>)
 
 include(GoogleTest)
 gtest_discover_tests(tests)

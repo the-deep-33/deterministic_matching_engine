@@ -46,7 +46,6 @@ int main()
             cancel.seq          = seq;
             cancel.timestamp    = timestamp;
             std::cin >> cancel.participant >> order_seq;
-            // The input names an order by its line, the engine knows it by its id
             cancel.order_id     = table.seqToOrder(order_seq);
             engine.cancelOrder(cancel);
         }
