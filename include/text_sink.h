@@ -48,6 +48,8 @@ private:
                 return "TOO_LATE";
             case BadRequest::TOO_MANY_ORDERS:
                 return "TOO_MANY_ORDERS";
+            case BadRequest::FULL_BOOK:
+                return "FULL_BOOK";
         }
         return "?";
     }

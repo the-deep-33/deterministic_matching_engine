@@ -25,6 +25,7 @@ enum class BadRequest
     BAD_PARTICIPANT,
     NOT_YOURS,
     TOO_MANY_ORDERS,
+    FULL_BOOK,
 };
 enum class CancelType { User, STP, };
 

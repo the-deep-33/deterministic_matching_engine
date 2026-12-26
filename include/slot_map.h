@@ -44,6 +44,8 @@ public:
 
     bool full() const { return m_counter == 0; }
 
+    bool oneMoreLeft() const { return m_counter == 1; }
+
     Slot allocate()
     {
         if(full()) [[unlikely]]

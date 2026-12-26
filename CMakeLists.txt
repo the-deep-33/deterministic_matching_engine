@@ -54,6 +54,13 @@ add_test(
                  $<TARGET_FILE:reference>
                  $<TARGET_FILE:incognito>
 )
+add_test(
+    NAME duplicates_test
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/duplicates.sh
+                 $<TARGET_FILE:generator>
+                 $<TARGET_FILE:engine>
+                 7 20000
+)
 target_include_directories(tests PRIVATE include)
 target_include_directories(generator PRIVATE include)
 target_include_directories(engine PRIVATE include)

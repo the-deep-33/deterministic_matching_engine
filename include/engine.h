@@ -21,7 +21,14 @@ private:
     Sink& m_sink;
     PriceLevels<Queue> m_price_levels;
     std::int64_t m_next_trade{1};
+    std::int64_t m_seq {-1};
     std::unique_ptr<std::uint8_t []> m_participants {std::make_unique<std::uint8_t []>(kMaxParticipants)}; // Number of orders per participant.
+
+    template <typename T>
+    bool would_trade(Price price) const
+    {
+        return T::atLeastAsGood(price, m_price_levels.template best<typename T::Opposite>());
+    }
 
     template <typename T>
     void order_remove(Order& order, Slot order_slot)
@@ -41,7 +48,7 @@ private:
     {
         Order& order = m_slot_map.get(slot);
         const std::uint64_t order_id    = m_slot_map.packId(slot);
-        while(order.remaining_qty.getQuantity() > 0 && T::atLeastAsGood(order.price, m_price_levels.template best<typename T::Opposite>()))
+        while(order.remaining_qty.getQuantity() > 0 && would_trade<T>(order.price))
         {
             const Price best_price {m_price_levels.template best<typename T::Opposite>()};
             Slot cmp_order_slot = m_price_levels.front(best_price);
@@ -95,6 +102,11 @@ public:
     }
     void acceptOrder(const NewOrder& new_order)
     {
+        if(new_order.seq <= m_seq) [[unlikely]]
+        {
+            return;
+        }
+        m_seq = new_order.seq;
         if(new_order.quantity <= 0 || new_order.quantity > std::numeric_limits<Quantity::Rep>::max())
         {
             m_sink.reject(new_order.seq, new_order.timestamp, new_order.participant, BadRequest::BAD_QTY);
@@ -116,6 +128,17 @@ public:
             m_sink.reject(new_order.seq, new_order.timestamp, new_order.participant, BadRequest::TOO_MANY_ORDERS);
             return;
         }
+        if(m_slot_map.oneMoreLeft() && new_order.side == Side::Buy && !would_trade<BuyTraits>(Price {static_cast<Price::Rep>(new_order.price)})) [[unlikely]]
+        {
+            m_sink.reject(new_order.seq, new_order.timestamp, new_order.participant, BadRequest::FULL_BOOK);
+            return;
+        }
+        if(m_slot_map.oneMoreLeft() && new_order.side == Side::Sell && !would_trade<SellTraits>(Price {static_cast<Price::Rep>(new_order.price)})) [[unlikely]]
+        {
+            m_sink.reject(new_order.seq, new_order.timestamp, new_order.participant, BadRequest::FULL_BOOK);
+            return;
+        }
+
         Slot slot = m_slot_map.allocate();
         std::uint64_t order_id = m_slot_map.packId(slot);
         m_sink.ack(new_order.seq, new_order.timestamp, new_order.participant, order_id, new_order.side, new_order.price, new_order.quantity);
@@ -135,6 +158,11 @@ public:
     }
     void cancelOrder(const CancelOrder& cancel_order)
     {
+        if(cancel_order.seq <= m_seq) [[unlikely]]
+        {
+            return;
+        }
+        m_seq = cancel_order.seq;
         if(cancel_order.participant < 0 || cancel_order.participant >= kMaxParticipants)
         {
             m_sink.reject(cancel_order.seq, cancel_order.timestamp, cancel_order.participant, BadRequest::BAD_PARTICIPANT);
