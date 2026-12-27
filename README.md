@@ -17,6 +17,10 @@ It also stops participants from trading with themselves, limits each one to 200 
 
 Measured on an HP EliteBook 840 G10 (i5-1345U), over 3 million made-up messages with about 140,000 orders in the book. This is the time inside the engine only, with no network and no output. The benchmark is in `bench/`, so you can run it yourself. Next comes a feed handler, to run it on real market data.
 
+**On a public benchmark**, [flash1-dev/matching-engine-benchmark](https://github.com/flash1-dev/matching-engine-benchmark), the output is identical to theirs in all five scenarios. In the slowest one the engine handles **19.8 million messages per second**, and that includes handing the results to a second thread. `lcv3`, the fastest open-source engine on their list (October 2026), does 20.7 on the same laptop. Both threads ran on the same physical core (`--matcher-core 2 --drainer-core 3`).
+
+The engine can't change an order and has no IOC, so the adapter builds both out of cancels and new orders. It's in `bench/challenge_adapter.cpp`, with the build command at the top.
+
 ## Why it's fast
 
 The engine never searches for an order, and it never asks for memory while it runs.
