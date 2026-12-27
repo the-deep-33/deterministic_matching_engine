@@ -198,6 +198,13 @@ public:
             order_remove<SellTraits>(order, order_slot);
         }
     }
+
+    // This function is only used for testing in full_book_test.cpp file
+    template <typename T> const
+    Price best()
+    {
+        return m_price_levels.template best<T>();
+    }
 };
 
 static_assert(kMaxOrdersPerParticipant <= std::numeric_limits<std::uint8_t>::max());

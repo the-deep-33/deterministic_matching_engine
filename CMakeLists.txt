@@ -28,6 +28,7 @@ add_executable(
     tests/bitmap_test.cpp
     tests/linked_queue_test.cpp
     tests/price_levels_test.cpp
+    tests/full_book_test.cpp
 )
 add_executable(reference reference/reference_engine.cpp)
 add_executable(engine src/driver.cpp)
