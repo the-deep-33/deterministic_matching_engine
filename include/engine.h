@@ -200,8 +200,8 @@ public:
     }
 
     // This function is only used for testing in full_book_test.cpp file
-    template <typename T> const
-    Price best()
+    template <typename T> 
+    Price best() const
     {
         return m_price_levels.template best<T>();
     }
